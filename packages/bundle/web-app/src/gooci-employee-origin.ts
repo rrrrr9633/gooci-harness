@@ -24,8 +24,19 @@ export function goociLocalHttpOrigin(value: string): URL {
 }
 
 export function goociRedeemUrl(employeeOrigin: string, redeemOrigin = process.env.GOOCI_LOCAL_WORKBENCH_ORIGIN): string {
-  if (goociEmployeeOrigin(employeeOrigin).protocol === 'https:') return CLOUD_REDEEM_URL
-  return `${goociLocalHttpOrigin(redeemOrigin || DEFAULT_WORKBENCH_ORIGIN).origin}/api/cloud-launch/redeem`
+  return goociLaunchUrl(employeeOrigin, 'redeem', redeemOrigin)
+}
+
+/** Live customer-visible modules; not the one-shot redeem ticket. */
+export function goociAccessUrl(employeeOrigin: string, redeemOrigin = process.env.GOOCI_LOCAL_WORKBENCH_ORIGIN): string {
+  return goociLaunchUrl(employeeOrigin, 'access', redeemOrigin)
+}
+
+function goociLaunchUrl(employeeOrigin: string, method: 'redeem' | 'access', redeemOrigin: string | undefined): string {
+  if (goociEmployeeOrigin(employeeOrigin).protocol === 'https:') {
+    return method === 'redeem' ? CLOUD_REDEEM_URL : 'https://goocidata.top/api/cloud-launch/access'
+  }
+  return `${goociLocalHttpOrigin(redeemOrigin || DEFAULT_WORKBENCH_ORIGIN).origin}/api/cloud-launch/${method}`
 }
 
 export function goociLocalEmployeeOrigin(env: NodeJS.ProcessEnv = process.env): string | undefined {
@@ -44,8 +55,10 @@ function privateIpv4(host: string): boolean {
   const parts = host.split('.')
   if (parts.length !== 4 || parts.some(part => part.length > 1 && part.startsWith('0'))) return false
   const oct = parts.map(part => Number(part))
-  if (oct.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false
-  return oct[0] === 10 || (oct[0] === 172 && oct[1]! >= 16 && oct[1]! <= 31) || (oct[0] === 192 && oct[1] === 168)
+  const a = oct[0]
+  const b = oct[1]
+  if (oct.some(n => !Number.isInteger(n) || n < 0 || n > 255) || a === undefined || b === undefined) return false
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }
 
 export function goociLanHttpsHost(host: string): boolean {

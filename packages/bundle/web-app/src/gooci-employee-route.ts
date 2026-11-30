@@ -11,7 +11,11 @@ const LOCAL_COOKIE_ATTRIBUTES = 'Path=/; HttpOnly; SameSite=Lax'
 const MAX_BODY = 256
 
 function reply(res: ServerResponse, status: number, data?: unknown) {
-  res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' })
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Gooci-Catalog', '1')
+  res.writeHead(status)
   res.end(data === undefined ? undefined : JSON.stringify(data))
 }
 
@@ -30,7 +34,9 @@ export function goociEmployeeToken(cookieHeader: string | string[] | undefined):
   return matches[0]
 }
 
-export function goociEmployeeCookie(headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>): string | undefined {
+type CookieHeaders = Headers | Readonly<Record<string, string | readonly string[] | undefined>>
+
+export function goociEmployeeCookie(headers: CookieHeaders): string | undefined {
   if (headers instanceof Headers) return goociEmployeeToken(headers.get('cookie') ?? undefined)
   const value = headers.cookie
   return goociEmployeeToken(typeof value === 'string' ? value : value ? [...value] : undefined)
@@ -64,7 +70,8 @@ async function readCode(req: IncomingMessage): Promise<string | undefined> {
 }
 
 /** Register only employee login state, never the standalone Harness authorization cookie. */
-export function goociEmployeeSessionRoute(publicOrigin: string, sessions: ReturnType<typeof createGoociEmployeeSessions>): WebRoute {
+export function goociEmployeeSessionRoute(publicOrigin: string, sessions: ReturnType<typeof createGoociEmployeeSessions>,
+  listModules: (userId: string) => Promise<readonly string[]>): WebRoute {
   const origin = goociEmployeeOrigin(publicOrigin)
   const secure = origin.protocol === 'https:'
   const name = cookieName(secure)
@@ -81,8 +88,12 @@ export function goociEmployeeSessionRoute(publicOrigin: string, sessions: Return
       switch (req.method) {
         case 'GET': {
           const employee = sessions.identify(token)
-          if (employee) reply(res, 200, employee)
-          else reply(res, 401)
+          if (!employee) return reply(res, 401)
+          try {
+            reply(res, 200, { ...employee, modules: await listModules(employee.userId) })
+          } catch {
+            reply(res, 403)
+          }
           return
         }
         case 'POST': {

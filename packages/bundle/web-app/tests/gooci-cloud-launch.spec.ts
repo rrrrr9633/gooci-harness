@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createCloudLaunchRedeemer } from '../src/gooci-cloud-launch.ts'
+import { createCloudLaunchAccess, createCloudLaunchRedeemer } from '../src/gooci-cloud-launch.ts'
 
 const deploymentId = 'ca8546a4-4e5d-4e59-a462-d521a63fbf0a'
 const credential = 'test-credential'
@@ -38,5 +38,24 @@ describe('Gooci cloud launch redemption', () => {
     const request = vi.fn<typeof fetch>().mockRejectedValue(new Error(credential))
     await expect(createCloudLaunchRedeemer(deploymentId, credential, request)(code)).rejects.toThrow(/^Gooci launch redemption failed$/)
     expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the current customer-visible modules without consuming a launch code', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code: 0, data: { userId: data.userId, modules: ['AI_HUB'] } }))
+    const access = createCloudLaunchAccess(deploymentId, credential, request)
+    await expect(access(data.userId)).resolves.toEqual(['AI_HUB'])
+    expect(request).toHaveBeenCalledExactlyOnceWith('https://goocidata.top/api/cloud-launch/access', {
+      method: 'POST', redirect: 'error', signal: expect.any(AbortSignal),
+      headers: { 'Content-Type': 'application/json', 'X-Gooci-Deployment-Credential': credential },
+      body: JSON.stringify({ deploymentId, userId: data.userId }),
+    })
+  })
+
+  it('rejects a hidden-module snapshot that no longer matches the employee', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      code: 0, data: { userId: 'other-employee', modules: ['AI_HUB'] },
+    }))
+    await expect(createCloudLaunchAccess(deploymentId, credential, request)(data.userId))
+      .rejects.toThrow('Gooci launch access failed')
   })
 })

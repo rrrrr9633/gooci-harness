@@ -34,9 +34,16 @@ function HexGlyph({ glyph }: { glyph: string }) {
 
 type OpenPage = (module: BusinessModule, tab?: HubTab) => void
 
-function ModuleRail({ collapsed, active, modules, open, expanded, toggle }: {
-  collapsed: boolean; active: BusinessModule | undefined; modules: readonly BusinessModule[]; open: OpenPage; expanded: boolean; toggle: () => void
-}) {
+type ModuleRailProps = {
+  collapsed: boolean
+  active: BusinessModule | undefined
+  modules: readonly BusinessModule[]
+  open: OpenPage
+  expanded: boolean
+  toggle: () => void
+}
+
+function ModuleRail({ collapsed, active, modules, open, expanded, toggle }: ModuleRailProps) {
   const toggleLabel = expanded ? '收起工具页' : '展开工具页'
   return (
     <nav className={css.modules} aria-label="AI工具" data-collapsed={collapsed || undefined}>
@@ -334,11 +341,21 @@ export function AppFrame({
         usePanelInfo={usePanelInfo}
       />
       <div className={css.sidebarCol}>
-        {modules.length > 0 && <ModuleRail collapsed={sidebarCollapsed} active={activeModule} modules={modules} open={openPage} expanded={businessExpanded}
-          toggle={() => { setBusinessExpanded(value => !value) }} />}
+        {modules.length > 0 && <ModuleRail
+          collapsed={sidebarCollapsed}
+          active={activeModule}
+          modules={modules}
+          open={openPage}
+          expanded={businessExpanded}
+          toggle={() => { setBusinessExpanded(value => !value) }}
+        />}
         <div className={css.sessionDock}>{sidebar}</div>
       </div>
-      <div className={css.centerCol} data-stacked={cols.center < 760 || undefined} data-business-hidden={!businessExpanded || !activeModule || undefined}>
+      <div
+        className={css.centerCol}
+        data-stacked={cols.center < 760 || undefined}
+        data-business-hidden={!businessExpanded || !activeModule || undefined}
+      >
         {activeModule && <BusinessPage {...page} open={openPage} expanded={businessExpanded} />}
         <aside id="workbench-main" aria-label="会话与工作面板" className={css.stageBody} hidden={!mainExpanded}>{main}</aside>
       </div>
