@@ -16,8 +16,14 @@ body[data-ds-dark-theme] {
   --dsw-alias-bg-layer-2: #ffffff;
   --dsw-alias-bg-layer-3: #ffffff;
   --dsw-alias-bg-module-platform: #f4f7fb;
+  --dsw-static-neutral-50: #ffffff;
+  --dsw-static-neutral-100: #f4f7fb;
+  --dsw-static-neutral-800: #e8f1ff;
+  --dsw-static-neutral-850: #ffffff;
+  --dsw-alias-border-l1: #e6eef6;
   --dsw-alias-border-l2: #e6eef6;
   --dsw-alias-border-l3: #e6eef6;
+  --dsw-alias-interactive-bg-hover: #e8f1ff;
   --dsw-alias-brand-primary: #3f86f5;
   --dsw-alias-brand-text: #2f6fe0;
   --dsw-alias-button-primary-fill: #3f86f5;
@@ -51,4 +57,17 @@ body[data-ds-dark-theme] {
   background-color: #f4f7fb;
   color: #1f2d3d;
   font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* Deliverable chips remap fill to static-neutral-850 under data-ds-dark-theme.
+   The OS/browser can still stamp that attribute while this sheet keeps light
+   text, so pin the chip itself to a light surface. */
+body [data-presented-file],
+body[data-ds-dark-theme] [data-presented-file] {
+  --deliverable-fill: #ffffff;
+  --deliverable-hover: #f4f7fb;
+  --dsw-alias-button-floating-fill: #e8f1ff;
+  background: #ffffff !important;
+  color: #1f2d3d !important;
+  border-color: #e6eef6 !important;
 }

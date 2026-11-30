@@ -67,13 +67,19 @@ describe('GoociAppFrame catalog rail', () => {
       .mockResolvedValue(json(200, { modules: ['AI_HUB'] }))
     vi.stubGlobal('fetch', request)
     const view = mountFrame()
-    expect(view.queryByRole('navigation', { name: 'AI工具' })).toBeNull()
-    expect(await view.findByRole('button', { name: 'AI中台' })).toBeTruthy()
-    expect(view.getByRole('button', { name: 'AI设备知识库' })).toBeTruthy()
-    expect(view.queryByRole('button', { name: 'AI排程预测' })).toBeNull()
+    expect(view.getByRole('button', { name: 'AI中台' })).toBeTruthy()
+    expect(await view.findByRole('button', { name: 'AI设备知识库' })).toBeTruthy()
+    await waitFor(() => { expect(view.queryByRole('button', { name: 'AI排程预测' })).toBeNull() })
     await act(async () => { window.dispatchEvent(new Event('focus')) })
     await waitFor(() => { expect(view.queryByRole('button', { name: 'AI设备知识库' })).toBeNull() })
     expect(view.getByRole('button', { name: 'AI中台' })).toBeTruthy()
+  })
+
+  it('keeps AI中台 on the first paint while the catalog request is still open', () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockReturnValue(new Promise(() => {})))
+    const view = mountFrame()
+    expect(view.getByRole('button', { name: 'AI中台' })).toBeTruthy()
+    expect(view.getByRole('button', { name: 'AI设备知识库' })).toBeTruthy()
   })
 
   it('keeps the full rail on a stock GUI without the catalog header', async () => {
@@ -81,5 +87,12 @@ describe('GoociAppFrame catalog rail', () => {
     const view = mountFrame()
     expect(await view.findByRole('button', { name: 'AI设备知识库' })).toBeTruthy()
     expect(view.getByRole('button', { name: 'AI排程预测' })).toBeTruthy()
+  })
+
+  it('keeps the full rail when the catalog header arrives with an unauthenticated session', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(json(401, undefined)))
+    const view = mountFrame()
+    expect(await view.findByRole('button', { name: 'AI中台' })).toBeTruthy()
+    expect(view.getByRole('button', { name: 'AI设备知识库' })).toBeTruthy()
   })
 })

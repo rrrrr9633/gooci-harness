@@ -10,11 +10,13 @@ const HOST_COOKIE_ATTRIBUTES = 'Path=/; Secure; HttpOnly; SameSite=Lax'
 const LOCAL_COOKIE_ATTRIBUTES = 'Path=/; HttpOnly; SameSite=Lax'
 const MAX_BODY = 256
 
-function reply(res: ServerResponse, status: number, data?: unknown) {
+function reply(res: ServerResponse, status: number, data?: unknown, catalog = false) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Gooci-Catalog', '1')
+  // Only a live employee snapshot is managed. 401/403 still used to stamp this
+  // header, and the GUI treated that as "hide every module".
+  if (catalog) res.setHeader('X-Gooci-Catalog', '1')
   res.writeHead(status)
   res.end(data === undefined ? undefined : JSON.stringify(data))
 }
@@ -90,7 +92,7 @@ export function goociEmployeeSessionRoute(publicOrigin: string, sessions: Return
           const employee = sessions.identify(token)
           if (!employee) return reply(res, 401)
           try {
-            reply(res, 200, { ...employee, modules: await listModules(employee.userId) })
+            reply(res, 200, { ...employee, modules: await listModules(employee.userId) }, true)
           } catch {
             reply(res, 403)
           }

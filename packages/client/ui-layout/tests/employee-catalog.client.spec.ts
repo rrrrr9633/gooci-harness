@@ -30,9 +30,12 @@ describe('employee catalog', () => {
     }))
   })
 
-  it('hides every module when the managed session is missing or the snapshot is invalid', async () => {
+  it('keeps the stock GUI when the employee session is missing', async () => {
     await expect(readEmployeeCatalog(vi.fn<typeof fetch>().mockResolvedValue(json(401, undefined)))).resolves
-      .toEqual({ kind: 'managed', modules: [] })
+      .toEqual({ kind: 'standalone' })
+  })
+
+  it('hides every module when a managed snapshot is invalid', async () => {
     await expect(readEmployeeCatalog(vi.fn<typeof fetch>().mockResolvedValue(json(200, { modules: ['bad'] })))).resolves
       .toEqual({ kind: 'managed', modules: [] })
   })

@@ -26,7 +26,9 @@ export async function readEmployeeCatalog(request: typeof fetch = fetch, signal?
     ...(signal === undefined ? {} : { signal }),
   })
   if (response.headers.get(CATALOG_HEADER) !== '1') return { kind: 'standalone' }
-  if (!response.ok) return { kind: 'managed', modules: [] }
+  // 401/403/404 still send the catalog header. That is "no employee session",
+  // not "hide every module" — otherwise the cloud GUI loses AI中台.
+  if (!response.ok) return { kind: 'standalone' }
   try {
     return { kind: 'managed', modules: modulesOf(await response.json()) ?? [] }
   } catch {

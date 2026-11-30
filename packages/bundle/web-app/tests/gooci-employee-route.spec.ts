@@ -40,7 +40,7 @@ describe('Gooci employee session catalog', () => {
   it('marks every reply as a live catalog and returns current customer-visible modules', async () => {
     const anonymous = await exchange('GET')
     expect(anonymous.status).toBe(401)
-    expect(anonymous.catalog).toBe('1')
+    expect(anonymous.catalog).toBeUndefined()
     const session = await exchange('GET', 'session', ['AI_HUB'])
     expect(session.status).toBe(200)
     expect(session.catalog).toBe('1')

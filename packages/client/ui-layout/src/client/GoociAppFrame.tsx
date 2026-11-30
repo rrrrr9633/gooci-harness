@@ -7,9 +7,9 @@ import type { EmployeeCatalog } from './employee-catalog.ts'
 
 const REFRESH_MS = 8_000
 
-/** First paint stays empty until the catalog returns, so hidden modules never flash. */
+/** Absent catalog is the stock GUI. Do not start empty-managed or AI中台 disappears. */
 export function GoociAppFrame(props: AppFrameProps) {
-  const [catalog, setCatalog] = useState<EmployeeCatalog>()
+  const [catalog, setCatalog] = useState<EmployeeCatalog>({ kind: 'standalone' })
   useEffect(() => {
     let cancelled = false
     let standalone = false
@@ -26,7 +26,7 @@ export function GoociAppFrame(props: AppFrameProps) {
         setCatalog(current => sameEmployeeCatalog(current, next) ? current : next)
       } catch {
         if (cancelled || ac.signal.aborted) return
-        setCatalog(current => current ?? { kind: 'managed', modules: [] })
+        setCatalog(current => current.kind === 'standalone' ? current : { kind: 'standalone' })
       }
     }
     void load()
@@ -42,7 +42,6 @@ export function GoociAppFrame(props: AppFrameProps) {
       window.clearInterval(timer)
     }
   }, [])
-  const managed = catalog?.kind !== 'standalone'
-  const allowed = catalog?.kind === 'managed' ? catalog.modules : catalog === undefined ? [] : undefined
-  return <AppFrame {...props} managedAccess={managed} {...(allowed === undefined ? {} : { allowedModuleIds: allowed })} />
+  const managed = catalog.kind === 'managed'
+  return <AppFrame {...props} managedAccess={managed} {...(managed ? { allowedModuleIds: catalog.modules } : {})} />
 }
