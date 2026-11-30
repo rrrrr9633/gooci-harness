@@ -11,13 +11,19 @@ async function exchange(method: string, cookie?: string, list: readonly string[]
   req.headers = { host: '127.0.0.1:8888', origin: 'http://127.0.0.1:8888', ...(cookie ? { cookie } : {}) }
   const res = new ServerResponse(req)
   const chunks: Buffer[] = []
-  const bytes = (chunk: string | Uint8Array) => { chunks.push(Buffer.from(chunk)); return true }
-  res.write = bytes
-  const end = res.end.bind(res)
-  res.end = (chunk?: string | Uint8Array) => {
-    if (chunk) bytes(chunk)
-    return end(chunk)
+  const take = (chunk: unknown) => {
+    if (typeof chunk === 'string' || chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk))
   }
+  const write = res.write.bind(res)
+  const end = res.end.bind(res)
+  res.write = ((chunk: unknown, ...rest: unknown[]) => {
+    take(chunk)
+    return write(chunk as never, ...rest as [])
+  }) as typeof res.write
+  res.end = ((chunk?: unknown, ...rest: unknown[]) => {
+    if (typeof chunk !== 'function') take(chunk)
+    return end(chunk as never, ...rest as [])
+  }) as typeof res.end
   const sessions = createGoociEmployeeSessions(async () => ({
     deploymentId: '11111111-1111-1111-1111-111111111111',
     userId: 'u1',
