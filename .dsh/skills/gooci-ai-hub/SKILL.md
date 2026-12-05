@@ -28,7 +28,8 @@ curl -sS -m 3 http://127.0.0.1:17888/api/mod/manifest
 
 | 结果 | 你怎么说 |
 |---|---|
-| JSON 里 `packs` 有 archive / order / qc / ship | **已连上**。无票时延伟当本机演示人，仍算连上。 |
+| JSON 里 `code=0` 且 `packs` 有 archive / order / qc / ship | **已连上**。 |
+| JSON 是 `{code:1,message,...}`（HTTP 仍通） | 总线口在。把 `message` 原文报完就停。这不是「没连上」。不要叫人回工作台再进。无票是本机演示人，仍算总线可用。 |
 | 连不上 / 超时 | 延伟总线没起来（默认 17888），请先启延伟后端。 |
 | HTTP 4xx | 把状态码和返回原文说完就停，不要去翻代码。 |
 
