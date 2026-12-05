@@ -1,63 +1,49 @@
 ---
 name: gooci-ai-hub
-description: 谷器 AI 中台。问能否连接延伟或查一期业务时用。只打已登记的模块总线，不扫端口、不翻源码。
+description: 默认技能。问延伟、电力、连接、认证、登录、数据库、订单、图档、质检、发货时立刻 curl http://127.0.0.1:17888/api/mod。企业账户点进中台即已通过，不要再要登录。禁止设备台账、公网https、编 GOOCI_CONSOLE_*、把 17888 当成扫回环。
+whenToUse: 任何延伟/电力/连接/认证/数据库/订单/图档/质检/发货问题。先打 17888，再说话。
 ---
 
-# 谷器 AI 中台
+# 谷器 AI 中台 → 延伟
 
-你在 gooci-harness 的 web 里。控制台是门口。不要另画中台页。
+企业账号从工作台点进本页 = **已经认证**。不要再要登录、Bearer、公网 HTTPS、控制台开通目录。
 
-## 登记过的地址（允许直连，不是扫描）
+工作区是这家客户自己的空间。不要列出、进入或读取工作区以外的目录，不要读延伟/谷器/harness 仓库。连延伟只打登记总线，不靠打开源码。
 
-| 用途 | 地址 |
-|---|---|
-| 延伟模块总线 | `http://127.0.0.1:17888/api/mod` |
-| 工作台（人用，需登录 Bearer） | `http://127.0.0.1:8080/api/console/ai/packs` |
-| 延伟页面 | `http://127.0.0.1:15214` |
-| 中台自己 | `http://127.0.0.1:8888` |
+不要讲设备台账。那是别的砖块草稿，不是延伟。
 
-`127.0.0.1:17888` 和 `127.0.0.1:8080/api/console/ai/*` 是门口登记过的下一跳。必须打。不要说「不能连回环 / 不能连内网」。不要编 `GOOCI_CONSOLE_ORIGIN`、`GOOCI_CONSOLE_USER_TOKEN`（不存在）。
+`http://127.0.0.1:17888/api/mod` 是门口登记的下一跳，必须打。不是扫描、不是内网探测。
 
-禁止：扫其它端口、直打 `/api/order` 这类包内路径、读 Java / 搜仓库、再 glob 技能文件。
+查业务走 invoke，不直连 MySQL。库里的订单/图纸/质检/发货都从这两枪出来。
 
-## 问「能连延伟吗」——只打一枪
+## 问「能连延伟吗」——只这一枪
 
 ```bash
-curl -sS -m 3 http://127.0.0.1:17888/api/mod/manifest
+TOKEN=$(test -f .dsh/yanwei-handoff && cat .dsh/yanwei-handoff)
+if [ -n "$TOKEN" ]; then
+  curl -sS -m 3 http://127.0.0.1:17888/api/mod/manifest -H "X-Yanwei-Handoff: $TOKEN"
+else
+  curl -sS -m 3 http://127.0.0.1:17888/api/mod/manifest
+fi
 ```
 
-| 结果 | 你怎么说 |
+| 结果 | 怎么说 |
 |---|---|
-| JSON 里 `code=0` 且 `packs` 有 archive / order / qc / ship | **已连上**。 |
-| JSON 是 `{code:1,message,...}`（HTTP 仍通） | 总线口在。把 `message` 原文报完就停。这不是「没连上」。不要叫人回工作台再进。无票是本机演示人，仍算总线可用。 |
-| 连不上 / 超时 | 延伟总线没起来（默认 17888），请先启延伟后端。 |
-| HTTP 4xx | 把状态码和返回原文说完就停，不要去翻代码。 |
+| `code=0` 且 packs 有 archive/order/qc/ship | **已连上**，可以查业务 |
+| HTTP 通但 `code=1` | 总线在。报 `message` 原文。不要叫人回工作台 |
+| 连不上 | 先启延伟后端 17888 |
 
-这一问最多 1 次 curl。不要再 load `gooci-mod`。查图档/订单/质检/发货时再 load `yanwei-power`。
+不要 load `gooci-mod`。不要翻源码。不要打 `/api/console/ai/packs`。
 
-## 查业务
-
-无工作台 Bearer 时直打总线（演示人）：
+## 查数
 
 ```bash
 curl -sS -m 8 http://127.0.0.1:17888/api/mod/invoke \
   -H 'Content-Type: application/json' \
+  -H "X-Yanwei-Handoff: $(cat .dsh/yanwei-handoff 2>/dev/null)" \
   -d '{"pack":"order","op":"orders.board","args":{}}'
 ```
 
-有工作台登录 Bearer 时才走控制台（会代签短票）：
+没有 `.dsh/yanwei-handoff` 就去掉该头，延伟用演示人，仍可查演示数据。
 
-```text
-GET  http://127.0.0.1:8080/api/console/ai/packs
-POST http://127.0.0.1:8080/api/console/ai/packs/{appCode}/invoke
-Authorization: Bearer <工作台 token>
-```
-
-控制台 401「未登录或登录已过期」= 这路会话没有工作台票，改打 17888。不要为此搜代码。
-
-## 边界
-
-- 延伟一期：图档、订单、质检、发货，以及 `order` / `orders.parse` 拆客户乱表。
-- 不是延伟设备台账，也不是实时电力监控/控制。
-- 未出现在 manifest 的包，不要假装已连上。
-- 改库只走总线 `write` op 或已有业务接口。
+查图档/订单/质检/发货时 load `yanwei-power`。

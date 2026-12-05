@@ -1,27 +1,12 @@
 ---
 name: yanwei-power
-description: 延伟电力一期。图文档、订单、质检、发货。只打 http://127.0.0.1:17888/api/mod，不直打包内路径。
+description: 延伟一期查图档/订单/质检/发货/业务数据。企业账户进中台即已通过。只打 http://127.0.0.1:17888/api/mod/invoke，不连库、不扫端口、不讲设备台账。
+whenToUse: 要看延伟订单、图纸、质检、发货、对照表、报告时。
 ---
 
 # 延伟电力
 
-总线（允许直连）：`http://127.0.0.1:17888/api/mod`
-无 `X-Yanwei-Handoff` 时是本机演示人，仍可读写演示数据。不要扫其它端口，不要翻源码。
-
-| 砖块 | appCode | pack | 入口 |
-|---|---|---|---|
-| 图文档 | EXT_YANWEI_ARCHIVE | archive | `?entry=draw` |
-| 质检 | EXT_YANWEI_QUALITY | qc | `?entry=qc` |
-| 订单 | EXT_YANWEI_ORDER | order | `?entry=order` |
-| 报告生成器 | EXT_YANWEI_REPORT | ship | `?entry=delivery` |
-
-先：
-
-```bash
-curl -sS -m 3 http://127.0.0.1:17888/api/mod/manifest
-```
-
-再：
+企业账号点进 AI 中台 = 已认证。工作区没有延伟源码。有 `.dsh/yanwei-handoff` 就带头 `X-Yanwei-Handoff`，没有也照打。
 
 ```bash
 curl -sS -m 8 http://127.0.0.1:17888/api/mod/invoke \
@@ -29,11 +14,11 @@ curl -sS -m 8 http://127.0.0.1:17888/api/mod/invoke \
   -d '{"pack":"<pack>","op":"<op>","args":{}}'
 ```
 
-读 op：
+| pack | 读 op |
+|---|---|
+| archive | `docs.tree` `docs.list` `docs.get` `fill.docs` `fill.list` `fill.get` `match.board` `match.resolve` |
+| order | `orders.board` `orders.get` `orders.parse` `customers.tree` `customers.orders` |
+| qc | `tasks.board` `tasks.get` `std.board` `tpls.list` `tpls.get` |
+| ship | `draft.get` `reports.board` `reports.get` `records.list` `board.day` `due.board` |
 
-- archive：`docs.tree` `docs.list` `docs.get` `fill.docs` `fill.list` `fill.get` `match.board` `match.resolve` `match.packs`
-- order：`orders.board` `orders.get` `orders.parse` `customers.tree` `customers.orders`
-- qc：`tasks.board` `tasks.get` `std.board` `tpls.list` `tpls.get`
-- ship：`draft.get` `pick.lines` `reports.board` `reports.get` `records.list` `board.day` `due.board`
-
-`orders.parse` 只拆表不落库。匹配页模板是填参模板，不是质检报告模板。
+不要直连 MySQL，不要直打 `/api/order`。
